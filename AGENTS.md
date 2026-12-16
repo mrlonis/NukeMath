@@ -14,7 +14,7 @@ Nuke Math is a small iOS app that converts microwave cooking times between watta
 
 ## Stack
 
-- SwiftUI, Xcode 27.3, deployment target **iOS 18.0** for every target.
+- SwiftUI, Xcode 27.3 or later, deployment target **iOS 18.0** for every target.
 - App target settings: Swift 5 language mode, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, approachable concurrency.
 - Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`). Never add XCTest test cases.
 - No third-party dependencies (no SPM packages, CocoaPods or Carthage). Don't add one without the owner's explicit OK.
@@ -22,27 +22,24 @@ Nuke Math is a small iOS app that converts microwave cooking times between watta
 
 ## Commands
 
-Run these from the repo root. The scheme is `NukeMath` (the only one); it builds the app and runs both test targets.
+Use `scripts/dev.sh` from the repo root. It picks iPhone simulators from whatever this Mac has installed,
+writes full logs to `build/logs/`, and prints only warnings, errors and results.
 
 ```bash
-# Build
-xcodebuild build -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
-
-# All tests, unit + UI (required before you call work done; about 30 s)
-xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
-
-# All tests on the minimum OS, iOS 18.0 (also required before done; about 20 s)
-xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.0'
-
-# Unit tests only (fast loop while working; about 10 s)
-xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:NukeMathTests
+scripts/dev.sh unit    # Unit tests on the newest iOS simulator (fast loop while working)
+scripts/dev.sh build   # Build only
+scripts/dev.sh test    # All tests, unit + UI, on the newest iOS and the minimum supported iOS
+scripts/dev.sh sims    # Show which simulators it picks
 ```
 
-- Installed simulator runtimes: iOS 27.3 (latest, iPhone 18 Pro) and iOS 18.0 (minimum, iPhone 16). If a device
-  is missing, choose another from `xcrun simctl list devices available`.
-- Put any API newer than iOS 18 behind `if #available`. The iOS 18.0 test run is what catches a missing check.
-- These lines are expected noise, not failures: `IDERunDestination: Supported platforms ... is empty`, and
-  `appintentsmetadataprocessor ... warning: Metadata extraction skipped`.
+- It exits non-zero on a build error, a failing test or any compiler warning. Open `build/logs/<step>.log` only
+  when the printed lines aren't enough.
+- The minimum-OS run needs a simulator runtime matching the deployment target (iOS 18.x). If none is installed,
+  the script prints `SKIPPED`. Report that; don't install runtimes yourself.
+- Put any API newer than iOS 18 behind `if #available`. The minimum-OS run is what catches a missing check.
+- For an `xcodebuild` variant the script doesn't cover, reuse its arguments:
+  `-project NukeMath.xcodeproj -scheme NukeMath -destination id=<simulator udid>`.
+- Simulator names and IDs differ on every Mac, so never hard-code them in code, docs or scripts.
 
 ## Project structure
 
@@ -51,6 +48,7 @@ NukeMath.xcodeproj/project.xcproj  Xcode 27 text project file (there is no proje
 NukeMath/                          App target: NukeMathApp.swift (@main), ContentView.swift, Assets.xcassets
 NukeMathTests/                     Unit tests (Swift Testing), hosted in the app
 NukeMathUITests/                   UI tests (Swift Testing + XCUIAutomation)
+scripts/dev.sh                     Build and test wrapper (see Commands)
 ```
 
 The folders are synchronized groups: a `.swift` file created in a folder joins that folder's target automatically.
@@ -84,8 +82,8 @@ Where new code goes:
 
 ## Definition of done
 
-1. `xcodebuild build` succeeds with no compiler warnings or errors (the noise lines above don't count).
-2. `xcodebuild test` passes every test, unit and UI, on both iPhone 18 Pro (iOS 27.3) and iPhone 16 (iOS 18.0).
-3. Any change to conversion logic includes new or updated Swift Testing tests.
-4. No new dependencies, network access or data collection, and the non-goals are respected.
-5. This file is updated if commands, targets or structure changed.
+1. `scripts/dev.sh test` prints `OK` for every step: no compiler warnings or errors, and all unit and UI tests
+   pass on the newest iOS and on the minimum supported iOS. If a step printed `SKIPPED`, say so in your report.
+2. Any change to conversion logic includes new or updated Swift Testing tests.
+3. No new dependencies, network access or data collection, and the non-goals are respected.
+4. This file is updated if commands, targets or structure changed.
