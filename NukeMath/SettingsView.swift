@@ -20,13 +20,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Stepper(value: $watts, in: 500...1500, step: 50) {
-                        // No thousands separator, to match the "1100W" style on boxes and the toolbar.
-                        Text("\(watts, format: .number.grouping(.never)) watts")
-                            .font(.title2.weight(.semibold))
-                            .monospacedDigit()
-                    }
-                    .accessibilityIdentifier("wattageStepper")
+                    WattageStepperView(watts: $watts)
+                        .accessibilityIdentifier("wattageStepper")
                 } header: {
                     Text("Your microwave")
                 } footer: {
