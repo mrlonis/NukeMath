@@ -18,7 +18,8 @@ Nuke Math is a small iOS app that converts microwave cooking times between watta
 - App target settings: Swift 5 language mode, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, approachable concurrency.
 - Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`). Never add XCTest test cases.
 - No third-party dependencies (no SPM packages, CocoaPods or Carthage). Don't add one without the owner's explicit OK.
-- Persistence: only the user's microwave wattage, stored with `@AppStorage`. No SwiftData, Core Data or files.
+- Persistence: only the user's microwave wattage and the last-selected box wattage, stored with `@AppStorage`.
+  The box time does not persist. No SwiftData, Core Data or files.
 
 ## Commands
 
@@ -40,12 +41,15 @@ scripts/dev.sh sims    # Show which simulators it picks
 - For an `xcodebuild` variant the script doesn't cover, reuse its arguments:
   `-project NukeMath.xcodeproj -scheme NukeMath -destination id=<simulator udid>`.
 - Simulator names and IDs differ on every Mac, so never hard-code them in code, docs or scripts.
+- UI tests launch the app with `--reset-settings` to start like a fresh install (no saved wattage).
+  `NukeMathApp` clears its UserDefaults for that argument in Debug builds only.
 
 ## Project structure
 
 ```
 NukeMath.xcodeproj/project.xcproj  Xcode 27 text project file (there is no project.pbxproj)
-NukeMath/                          App target: NukeMathApp.swift (@main), ContentView.swift, Assets.xcassets
+NukeMath/                          App target: NukeMathApp.swift (@main), ContentView.swift (main screen), other views,
+                                   logic types, StorageKeys.swift, Assets.xcassets
 NukeMathTests/                     Unit tests (Swift Testing), hosted in the app
 NukeMathUITests/                   UI tests (Swift Testing + XCUIAutomation)
 scripts/dev.sh                     Build and test wrapper (see Commands)
@@ -56,8 +60,9 @@ Don't edit `project.xcproj` to add files.
 
 Where new code goes:
 
-- Conversion logic: `NukeMath/WattageConverter.swift` (create it if absent). Its tests: `NukeMathTests/WattageConverterTests.swift`.
-- Time-string parsing and formatting (`"4:00"` ↔ 240 s): a plain type in `NukeMath/`, with tests in `NukeMathTests/`.
+- Conversion logic: `NukeMath/WattageConverter.swift`. Its tests: `NukeMathTests/WattageConverterTests.swift`.
+- Time-string formatting and parsing (`"4:00"` ↔ 240 s, and the VoiceOver wording): `NukeMath/CookTimeFormatter.swift`,
+  kept separate from WattageConverter. Its tests: `NukeMathTests/CookTimeFormatterTests.swift`.
 - Views: `NukeMath/<Name>View.swift`, one view per file.
 - Keep `NukeMath/` flat while the app is small. Ask before adding subfolders or targets. A widget or control
   extension is a new target, so add one only when asked.
@@ -76,7 +81,7 @@ Where new code goes:
   `@Test(arguments:)` tables of known conversions.
 - SwiftUI style: small views, a `#Preview` for each view, `@State` for local UI state, `@Observable` (not
   `ObservableObject`) when a screen needs a model, and `NavigationStack` (not `NavigationView`).
-- Define the `@AppStorage` key for the wattage once, as a constant, and use it everywhere.
+- Define each `@AppStorage` key once, in `NukeMath/StorageKeys.swift`, and use the constant everywhere.
 - Never add networking, analytics, crash reporting, tracking or any other data collection. The App Store privacy label is "Data Not Collected".
 - Match the existing style: 4-space indentation and Xcode's default formatting. No linter or formatter is configured.
 
