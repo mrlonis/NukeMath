@@ -31,15 +31,16 @@ xcodebuild build -project NukeMath.xcodeproj -scheme NukeMath -destination 'plat
 # All tests, unit + UI (required before you call work done; about 30 s)
 xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
+# All tests on the minimum OS, iOS 18.0 (also required before done; about 20 s)
+xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.0'
+
 # Unit tests only (fast loop while working; about 10 s)
 xcodebuild test -project NukeMath.xcodeproj -scheme NukeMath -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:NukeMathTests
 ```
 
-- If `xcodebuild` says it "requires Xcode, but active developer directory ... is a command line tools instance",
-  prefix the command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
-- iPhone 18 Pro resolves to the newest installed runtime (iOS 27.3). If it's missing, choose another device from
-  `xcrun simctl list devices available`.
-- No iOS 18 simulator runtime is installed (the oldest is iOS 26.5), so put any API newer than iOS 18 behind `if #available`.
+- Installed simulator runtimes: iOS 27.3 (latest, iPhone 18 Pro) and iOS 18.0 (minimum, iPhone 16). If a device
+  is missing, choose another from `xcrun simctl list devices available`.
+- Put any API newer than iOS 18 behind `if #available`. The iOS 18.0 test run is what catches a missing check.
 - These lines are expected noise, not failures: `IDERunDestination: Supported platforms ... is empty`, and
   `appintentsmetadataprocessor ... warning: Metadata extraction skipped`.
 
@@ -84,7 +85,7 @@ Where new code goes:
 ## Definition of done
 
 1. `xcodebuild build` succeeds with no compiler warnings or errors (the noise lines above don't count).
-2. `xcodebuild test` passes every test, unit and UI.
+2. `xcodebuild test` passes every test, unit and UI, on both iPhone 18 Pro (iOS 27.3) and iPhone 16 (iOS 18.0).
 3. Any change to conversion logic includes new or updated Swift Testing tests.
 4. No new dependencies, network access or data collection, and the non-goals are respected.
 5. This file is updated if commands, targets or structure changed.
