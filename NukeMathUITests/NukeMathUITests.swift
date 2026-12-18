@@ -44,6 +44,23 @@ struct NukeMathUITests {
         #expect(result(in: app).wait(for: \.label, toEqual: "Cook for 3 minutes 35 seconds", timeout: 5))
     }
 
+    @Test func whyConvertOpensFromInfoButtonAndFootnote() throws {
+        let app = try launchFreshAndSave950Watts()
+        defer { app.terminate() }
+        let done = app.buttons["whyConvertDoneButton"]
+
+        app.buttons["whyConvertButton"].tap()
+        try #require(done.waitForExistence(timeout: 5), "The info button should open the Why Convert sheet")
+        done.tap()
+        try #require(done.waitForNonExistence(timeout: 5), "Done should dismiss the Why Convert sheet")
+
+        // The footnote can be below the fold on smaller phones. The tap scrolls it into view.
+        app.buttons["whyConvertFootnote"].tap()
+        try #require(done.waitForExistence(timeout: 5), "The footnote should open the Why Convert sheet")
+        done.tap()
+        #expect(done.waitForNonExistence(timeout: 5))
+    }
+
     /// Launches like a fresh install, then sets the microwave to 950 W in the first-launch sheet.
     private func launchFreshAndSave950Watts() throws -> XCUIApplication {
         let app = XCUIApplication()

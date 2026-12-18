@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var minutes = 4
     @State private var seconds = 0
     @State private var isShowingSettings = false
+    @State private var isShowingWhyConvert = false
 
     private var boxSeconds: Int { minutes * 60 + seconds }
 
@@ -34,6 +35,7 @@ struct ContentView: View {
                     section("Box time") {
                         BoxTimePickerView(minutes: $minutes, seconds: $seconds)
                     }
+                    estimatesFootnote
                 }
                 .padding()
                 .frame(maxWidth: 640)
@@ -41,6 +43,24 @@ struct ContentView: View {
             }
             .navigationTitle("Nuke Math")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isShowingWhyConvert = true
+                    } label: {
+                        // iOS 26 and later put the button in a glass circle, so the circle comes from there.
+                        if #available(iOS 26, *) {
+                            Image(systemName: "info")
+                        } else {
+                            Image(systemName: "info.circle")
+                        }
+                    }
+                    .accessibilityLabel("About conversions")
+                    .accessibilityIdentifier("whyConvertButton")
+                }
+                if #available(iOS 26, *) {
+                    // Without a spacer, iOS 26 and later merge adjacent buttons into one glass shape.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isShowingSettings = true
@@ -60,6 +80,9 @@ struct ContentView: View {
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView()
             }
+            .sheet(isPresented: $isShowingWhyConvert) {
+                WhyConvertView()
+            }
             .onAppear {
                 if myWatts == nil { isShowingSettings = true }
             }
@@ -70,6 +93,25 @@ struct ContentView: View {
     private var wattageTitle: Text {
         guard let myWatts else { return Text("Set wattage") }
         return Text("\(myWatts, format: .number.grouping(.never))W")
+    }
+
+    /// A quiet reminder under the controls that opens the Why Convert sheet.
+    private var estimatesFootnote: some View {
+        Button {
+            isShowingWhyConvert = true
+        } label: {
+            // The symbol sits inside the text so it stays on the first line when the text wraps.
+            Text("\(Image(systemName: "info.circle")) Times are estimates. Always make sure food is fully cooked.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Times are estimates. Always make sure food is fully cooked.")
+        .accessibilityHint("Shows why times are converted and how to check food is cooked.")
+        .accessibilityIdentifier("whyConvertFootnote")
     }
 
     private func section<Content: View>(
