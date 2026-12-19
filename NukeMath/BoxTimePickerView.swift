@@ -9,7 +9,7 @@ import SwiftUI
 
 /// Minute and second wheels for the time printed on the food box.
 struct BoxTimePickerView: View {
-    private static let minuteOptions = Array(0...29)
+    private static let minuteOptions = Array(0...59)
     private static let secondOptions = Array(stride(from: 0, through: 55, by: 5))
 
     @Binding var minutes: Int
